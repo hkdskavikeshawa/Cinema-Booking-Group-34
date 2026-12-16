@@ -1,3 +1,6 @@
+/* client/src/index.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 * {
   box-sizing: border-box;
 }
@@ -13,7 +16,10 @@
   --muted: #a7a3c2;
   --accent: #ff4d6d;
   --accent-2: #ffb347;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   color: var(--text);
 }
 
@@ -24,6 +30,12 @@ body {
     radial-gradient(circle at 15% 10%, rgba(255, 77, 109, 0.25), transparent 40%),
     radial-gradient(circle at 85% 90%, rgba(255, 179, 71, 0.18), transparent 40%),
     linear-gradient(160deg, var(--bg-1), var(--bg-2));
+}
+
+button,
+input,
+select {
+  font-family: inherit;
 }
 
 button:focus-visible,
@@ -43,7 +55,7 @@ input:focus-visible {
 
 .brand {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.5px;
   margin-bottom: 18px;
 }
@@ -61,7 +73,14 @@ input:focus-visible {
 
 h1 {
   font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 20px 0 6px;
+}
+
+h2,
+h3 {
+  font-weight: 700;
 }
 
 .muted {
@@ -105,6 +124,7 @@ h1 {
   display: block;
   margin-bottom: 6px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -146,6 +166,7 @@ h1 {
   padding: 6px 8px;
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   background: transparent;
   border: 0;
@@ -270,6 +291,7 @@ h1 {
   margin-top: 12px;
   padding: 4px 12px;
   font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 999px;
@@ -287,4 +309,174 @@ h1 {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Stage 4: app shell, staff panel and catalogue */
+.app-shell {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.brand-inline {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.muted-inline {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.card.wide {
+  max-width: none;
+}
+
+.section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.section-tabs .tab {
+  flex: 1 1 auto;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-head h2 {
+  margin: 6px 0;
+  font-size: 20px;
+}
+
+.notice {
+  margin: 12px 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #c9f7d7;
+  background: rgba(80, 200, 120, 0.12);
+  border: 1px solid rgba(80, 200, 120, 0.4);
+  border-radius: 10px;
+}
+
+.editor {
+  margin: 16px 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+}
+
+.editor h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 14px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.input-wrap select {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background-color: #241a3d;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+}
+
+.input-wrap select option {
+  background-color: #241a3d;
+  color: #f5f3ff;
+}
+
+.table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.row-actions .btn-small {
+  margin-left: 6px;
+}
+
+/* Keep this after .btn-ghost so the small buttons win */
+.btn-small {
+  width: auto;
+  margin: 0;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.film-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.film {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border);
+}
+
+.film h3 {
+  margin: 0 0 4px;
+}
+
+.film p {
+  font-size: 14px;
 }
