@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import StaffPanel from './StaffPanel.jsx';
+import Catalogue from './Catalogue.jsx';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -91,29 +93,22 @@ export default function App() {
     }
   }
 
-  // Logged-in view
+  // Logged-in view: a top bar, then the staff panel or the catalogue.
   if (user) {
-    const initials = user.name
-      .split(' ')
-      .filter(Boolean)
-      .map((word) => word[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-
     return (
-      <div className="page">
-        <div className="card welcome">
-          <div className="avatar">{initials}</div>
-          <h1>Welcome, {user.name}</h1>
-          <p className="muted">{user.email}</p>
-          <div className="badge">{user.role}</div>
-          <div>
-            <button className="btn btn-ghost" onClick={logout}>
+      <div className="app-shell">
+        <header className="topbar">
+          <div className="brand-inline">🎬 Cinema Booking</div>
+          <div className="topbar-right">
+            <span className="muted-inline">
+              {user.name} · {user.role}
+            </span>
+            <button type="button" className="btn btn-ghost btn-small" onClick={logout}>
               Log out
             </button>
           </div>
-        </div>
+        </header>
+        {user.role === 'staff' ? <StaffPanel token={token} /> : <Catalogue />}
       </div>
     );
   }
@@ -183,11 +178,7 @@ export default function App() {
             value={form.password}
             onChange={setField('password')}
           >
-            <button
-              type="button"
-              className="toggle"
-              onClick={() => setShowPassword(!showPassword)}
-            >
+            <button type="button" className="toggle" onClick={() => setShowPassword(!showPassword)}>
               {showPassword ? 'Hide' : 'Show'}
             </button>
           </Field>
@@ -206,11 +197,7 @@ export default function App() {
 
         <p className="switch">
           {isLogin ? "Don't have an account? " : 'Already registered? '}
-          <button
-            type="button"
-            className="link"
-            onClick={() => switchTo(isLogin ? 'register' : 'login')}
-          >
+          <button type="button" className="link" onClick={() => switchTo(isLogin ? 'register' : 'login')}>
             {isLogin ? 'Register' : 'Log in'}
           </button>
         </p>
