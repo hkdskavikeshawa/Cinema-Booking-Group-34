@@ -9,7 +9,7 @@ export class HttpError extends Error {
   }
 }
 
-function handleError(res, err) {
+export function handleError(res, err) {
   if (err.status) return res.status(err.status).json({ error: err.message });
   if (err.code === 11000) return res.status(409).json({ error: 'That value already exists' });
   if (err.name === 'ValidationError' || err.name === 'CastError') {
