@@ -758,3 +758,50 @@ h3 {
   font-size: 13px;
   color: var(--muted);
 }
+/* Stage 6: checkout */
+
+.checkout h3 {
+  margin: 18px 0 8px;
+}
+
+.snack-table select {
+  min-width: 64px;
+}
+
+.promo-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+
+.promo-row input {
+  min-width: 200px;
+}
+
+.checkout-summary {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 14px 0;
+  max-width: 420px;
+}
+
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.summary-total {
+  font-weight: 700;
+  border-top: 1px solid #ddd;
+  margin-top: 6px;
+  padding-top: 8px;
+}
+
+.checkout .seat-actions {
+  gap: 10px;
+  margin-top: 14px;
+}

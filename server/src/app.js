@@ -9,6 +9,7 @@ import snackRoutes from './routes/snacks.js';
 import promotionRoutes from './routes/promotions.js';
 import holdRoutes from './routes/holds.js';
 import bookingRoutes from './routes/bookings.js';
+import checkoutRoutes from './routes/checkout.js';
 
 export const origin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/promotions', promotionRoutes);
   app.use('/api/holds', holdRoutes);
   app.use('/api/bookings', bookingRoutes);
+  app.use('/api/checkout', checkoutRoutes);
 
   return app;
 }

@@ -15,12 +15,20 @@ const bookingSchema = new mongoose.Schema(
     seats: { type: [String], required: true },
     snacks: [
       {
-        name: String,
-        price: Number,
-        quantity: { type: Number, min: 1 },
+       snack: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Snack',
+    },
+    name: { type: String, required: true },
+    price: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
       },
     ],
-    total: { type: Number, required: true, min: 0 },
+    promoCode: { type: String, default: null },
+seatsTotal: { type: Number, min: 0, default: 0 },
+snacksTotal: { type: Number, min: 0, default: 0 },
+discount: { type: Number, min: 0, default: 0 },
+total: { type: Number, required: true, min: 0 },
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'cancelled'],
