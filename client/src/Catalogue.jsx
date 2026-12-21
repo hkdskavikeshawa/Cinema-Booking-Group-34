@@ -1,108 +1,98 @@
-// client/src/Catalogue.jsx
 import { useEffect, useState } from 'react';
+import SeatPicker from './SeatPicker.jsx';
+import MyBookings from './MyBookings.jsx';
 
 const API = import.meta.env.VITE_API_URL;
 
-const label = {
-  marginTop: 14,
-  fontSize: 13,
-  fontWeight: 600,
-  color: 'var(--muted)',
-};
-
-const showtime = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: 8,
-  marginTop: 6,
-  padding: '8px 10px',
-  borderRadius: 10,
-  background: 'rgba(255, 255, 255, 0.05)',
-  fontSize: 14,
-};
-
-// Shows a start time in the viewer's own time zone, for example "Sun, 20 Dec, 11:30 PM".
-function formatStart(value) {
-  return new Date(value).toLocaleString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
+// A screening holds the film's id, or the film itself if the API populates it.
+const filmIdOf = (s) => s.film?._id ?? s.film;
 
 export default function Catalogue({ token }) {
+  const [tab, setTab] = useState('films');
   const [films, setFilms] = useState([]);
-  const [screenings, setScreenings] = useState([]);
+  const [showtimes, setShowtimes] = useState([]);
+  const [picker, setPicker] = useState(null); // the screening being booked
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    Promise.all([
+      fetch(`${API}/api/films`).then((r) => r.json()),
+      fetch(`${API}/api/screenings`).then((r) => r.json()),
+    ])
+      .then(([filmList, screeningList]) => {
+        const now = new Date();
+        setFilms(filmList);
+        // Only showtimes that haven't started can be booked.
+        setShowtimes(screeningList.filter((s) => new Date(s.startsAt) > now));
+      })
+      .catch(() => setError('Could not load films'));
+  }, []);
 
-    // Calls the API and returns the list, or throws the server's message.
-    async function load(path) {
-      const res = await fetch(`${API}${path}`, { headers });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Request failed');
-      return data;
-    }
-
-    load('/api/films')
-      .then(setFilms)
-      .catch((e) => setError(e.message));
-
-    // If the screenings can't be loaded, the films still show, just without times.
-    load('/api/screenings')
-      .then(setScreenings)
-      .catch(() => setScreenings([]));
-  }, [token]);
-
-  // Group the screenings by film, earliest first.
-  const timesByFilm = {};
-  for (const s of screenings) {
-    const filmId = s.film?._id;
-    if (!filmId) continue;
-    if (!timesByFilm[filmId]) timesByFilm[filmId] = [];
-    timesByFilm[filmId].push(s);
-  }
-  for (const list of Object.values(timesByFilm)) {
-    list.sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  if (picker) {
+    const title = films.find((f) => f._id === filmIdOf(picker))?.title ?? 'Choose seats';
+    return (
+      <SeatPicker
+        token={token}
+        screening={picker}
+        title={title}
+        onClose={() => setPicker(null)}
+      />
+    );
   }
 
   return (
     <section className="card wide">
-      <div className="panel-head">
-        <h2>Now showing</h2>
+      <div className="section-tabs">
+        <button
+          type="button"
+          className={`tab ${tab === 'films' ? 'active' : ''}`}
+          onClick={() => setTab('films')}
+        >
+          Now showing
+        </button>
+        <button
+          type="button"
+          className={`tab ${tab === 'bookings' ? 'active' : ''}`}
+          onClick={() => setTab('bookings')}
+        >
+          My bookings
+        </button>
       </div>
 
-      {error && <div className="alert" role="alert">{error}</div>}
-
-      <div className="film-grid">
-        {films.map((film) => {
-          const times = timesByFilm[film._id] || [];
-          return (
-            <article className="film" key={film._id}>
-              <h3>{film.title}</h3>
-              <p className="muted">
-                {film.genre} · {film.durationMinutes} min
-              </p>
-              {film.description && <p>{film.description}</p>}
-
-              <div style={label}>Showtimes</div>
-              {times.length === 0 && <p className="muted">No showtimes yet.</p>}
-              {times.map((s) => (
-                <div key={s._id} style={showtime}>
-                  <span>{formatStart(s.startsAt)}</span>
-                  <span className="muted">{s.screen?.name}</span>
-                </div>
-              ))}
-            </article>
-          );
-        })}
-      </div>
-
-      {!error && films.length === 0 && <p className="muted">No films yet.</p>}
+      {tab === 'bookings' ? (
+        <MyBookings token={token} />
+      ) : (
+        <>
+          <h2>Now showing</h2>
+          {error && <div className="alert">{error}</div>}
+          {films.length === 0 && !error && <p className="muted">No films yet.</p>}
+          <div className="film-grid">
+            {films.map((film) => {
+              const times = showtimes.filter((s) => filmIdOf(s) === film._id);
+              return (
+                <article key={film._id} className="film">
+                  <h3>{film.title}</h3>
+                  <p className="muted">
+                    {film.genre || 'Film'} · {film.durationMinutes} min
+                  </p>
+                  <p>{film.description}</p>
+                  {times.length === 0 && <p className="muted">No upcoming showtimes.</p>}
+                  <ul className="showtimes">
+                    {times.map((s) => (
+                      <li key={s._id}>
+                        <span>{new Date(s.startsAt).toLocaleString()}</span>
+                        <button type="button" className="btn btn-small" onClick={() => setPicker(s)}>
+                          Choose seats
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

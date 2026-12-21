@@ -108,7 +108,7 @@ export default function App() {
             </button>
           </div>
         </header>
-        {user.role === 'staff' ? <StaffPanel token={token} /> : <Catalogue />}
+        {user.role === 'staff' ? <StaffPanel token={token} /> : <Catalogue token={token} />}
       </div>
     );
   }

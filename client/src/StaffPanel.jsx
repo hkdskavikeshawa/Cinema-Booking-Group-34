@@ -1,5 +1,5 @@
-// client/src/StaffPanel.jsx
 import { useEffect, useState } from 'react';
+import StaffBookings from './StaffBookings.jsx';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -93,9 +93,21 @@ function toInputValue(type, raw) {
   return raw;
 }
 
-export default function StaffPanel({ token }) {
-  const [key, setKey] = useState('films');
-  const section = SECTIONS[key];
+// Sends a request with the login token. Throws with the server's message if it fails.
+async function callApi(token, path, requestOptions = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...requestOptions,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// Draws one section: its list, and a form to add or edit an item.
+// The panel remounts this component when the section changes, so each section starts fresh.
+function SectionPanel({ token, sectionKey }) {
+  const section = SECTIONS[sectionKey];
   const [items, setItems] = useState([]);
   const [choices, setChoices] = useState({}); // dropdown choices, keyed by the endpoint they come from
   const [editing, setEditing] = useState(null); // null, 'new', or the item being edited
@@ -103,41 +115,20 @@ export default function StaffPanel({ token }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // Sends a request with the login token. Throws with the server's message if it fails.
-  async function call(path, requestOptions = {}) {
-    const res = await fetch(`${API}${path}`, {
-      ...requestOptions,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Request failed');
-    return data;
-  }
-
-  // When the section changes, load its list and any dropdown choices it needs.
+  // Loads the list and any dropdown choices this section needs.
   useEffect(() => {
-    call(section.endpoint).then(setItems).catch((e) => setError(e.message));
+    callApi(token, section.endpoint).then(setItems).catch((e) => setError(e.message));
     section.fields
       .filter((f) => f.optionsFrom)
       .forEach((f) => {
-        call(f.optionsFrom)
+        callApi(token, f.optionsFrom)
           .then((list) => setChoices((c) => ({ ...c, [f.optionsFrom]: list })))
           .catch(() => {});
       });
-    // The helper above is recreated on each render. It's safe to leave it out of the list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [section, token]);
 
   // A new screen needs the row count and seats, but an edit does not show them.
   const shownFields = editing === 'new' ? section.fields : section.fields.filter((f) => !f.createOnly);
-
-  // Switching tabs resets the panel. This runs on the click, not inside the effect.
-  function changeSection(nextKey) {
-    setKey(nextKey);
-    setEditing(null);
-    setMessage('');
-    setError('');
-  }
 
   function startNew() {
     setForm({});
@@ -172,14 +163,14 @@ export default function StaffPanel({ token }) {
     }
     try {
       if (editing === 'new') {
-        await call(section.endpoint, { method: 'POST', body: JSON.stringify(body) });
+        await callApi(token, section.endpoint, { method: 'POST', body: JSON.stringify(body) });
         setMessage('Saved.');
       } else {
-        await call(`${section.endpoint}/${editing._id}`, { method: 'PUT', body: JSON.stringify(body) });
+        await callApi(token, `${section.endpoint}/${editing._id}`, { method: 'PUT', body: JSON.stringify(body) });
         setMessage('Updated.');
       }
       setEditing(null);
-      setItems(await call(section.endpoint));
+      setItems(await callApi(token, section.endpoint));
     } catch (err) {
       setError(err.message);
     }
@@ -190,29 +181,16 @@ export default function StaffPanel({ token }) {
     setMessage('');
     setError('');
     try {
-      await call(`${section.endpoint}/${item._id}`, { method: 'DELETE' });
+      await callApi(token, `${section.endpoint}/${item._id}`, { method: 'DELETE' });
       setMessage('Deleted.');
-      setItems(await call(section.endpoint));
+      setItems(await callApi(token, section.endpoint));
     } catch (err) {
       setError(err.message);
     }
   }
 
   return (
-    <section className="card wide">
-      <div className="section-tabs">
-        {Object.entries(SECTIONS).map(([k, s]) => (
-          <button
-            key={k}
-            type="button"
-            className={`tab ${k === key ? 'active' : ''}`}
-            onClick={() => changeSection(k)}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-
+    <div>
       <div className="panel-head">
         <h2>{section.label}</h2>
         <button type="button" className="btn btn-primary btn-small" onClick={startNew}>
@@ -297,6 +275,40 @@ export default function StaffPanel({ token }) {
         </tbody>
       </table>
       {items.length === 0 && <p className="muted">Nothing here yet.</p>}
+    </div>
+  );
+}
+
+export default function StaffPanel({ token }) {
+  const [key, setKey] = useState('films');
+
+  return (
+    <section className="card wide">
+      <div className="section-tabs">
+        {Object.entries(SECTIONS).map(([k, s]) => (
+          <button
+            key={k}
+            type="button"
+            className={`tab ${k === key ? 'active' : ''}`}
+            onClick={() => setKey(k)}
+          >
+            {s.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`tab ${key === 'bookings' ? 'active' : ''}`}
+          onClick={() => setKey('bookings')}
+        >
+          Bookings
+        </button>
+      </div>
+
+      {key === 'bookings' ? (
+        <StaffBookings token={token} />
+      ) : (
+        <SectionPanel key={key} token={token} sectionKey={key} />
+      )}
     </section>
   );
 }
