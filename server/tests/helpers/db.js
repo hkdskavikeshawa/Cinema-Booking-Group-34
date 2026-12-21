@@ -8,10 +8,13 @@ import Screen from '../../src/models/Screen.js';
 import Screening from '../../src/models/Screening.js';
 import Booking from '../../src/models/Booking.js';
 import SeatHold from '../../src/models/SeatHold.js';
+import Snack from '../../src/models/Snack.js';
+import Promotion from '../../src/models/Promotion.js';
+
 
 process.env.JWT_SECRET ??= 'test-secret';
 
-const MODELS = [User, Film, Screen, Screening, Booking, SeatHold];
+const MODELS = [User, Film, Screen, Screening, Booking, SeatHold,Snack,Promotion];
 let replSet = null;
 
 // Starts a one-member replica set in memory. Transactions need a replica set.
