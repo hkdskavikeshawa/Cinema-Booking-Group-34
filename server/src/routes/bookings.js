@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import Booking from '../models/Booking.js';
@@ -5,7 +6,6 @@ import User from '../models/User.js';
 import { handleError, HttpError } from './crud.js';
 
 import {
-  assertReadyToBuy,
   confirmBooking,
   staffCreateBooking,
   staffChangeSeats,
@@ -16,13 +16,6 @@ import { broadcastSeats } from '../realtime.js';
 
 // STAGE 6: Confirmation email service.
 import { sendConfirmationEmail } from '../services/email.js';
-
-// STAGE 7: Server prices and the payment sandbox.
-import { quoteOrder } from '../services/pricing.js';
-import {
-  chargeSandboxCard,
-  refundSandboxCharge,
-} from '../services/paymentSandbox.js';
 
 const router = Router();
 
@@ -96,7 +89,6 @@ router.post('/', async (req, res) => {
       snacks,
       promoCode,
       termsAccepted,
-      card,
     } = req.body ?? {};
 
     // Customer must accept the booking terms.
@@ -106,45 +98,14 @@ router.post('/', async (req, res) => {
       });
     }
 
-    // Check the seats and holds first, so no money is taken for a booking that cannot happen.
-    await assertReadyToBuy({
+    // Confirm the booking using server-side prices.
+    const booking = await confirmBooking({
       screeningId,
       customerId: req.user.id,
       seats,
-    });
-
-    // Work out the price on the server, then take the sandbox payment for exactly that amount.
-    // A declined card stops here: nothing is booked.
-    const quote = await quoteOrder({
-      screeningId,
-      seatCount: seats.length,
       snacks,
       promoCode,
     });
-
-    const payment = await chargeSandboxCard({
-      card,
-      amount: quote.total,
-    });
-
-    // The booking is confirmed only after payment. If it cannot be saved, the payment is given back.
-    let booking;
-
-    try {
-      booking = await confirmBooking({
-        screeningId,
-        customerId: req.user.id,
-        seats,
-        snacks,
-        promoCode,
-        payment,
-      });
-    } catch (err) {
-      await refundSandboxCharge(payment.chargeId).catch((refundErr) =>
-        console.error('Sandbox refund failed:', refundErr.message)
-      );
-      throw err;
-    }
 
     // Broadcast booked seats to all connected clients.
     broadcastSeats(

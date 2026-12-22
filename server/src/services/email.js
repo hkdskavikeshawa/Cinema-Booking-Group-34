@@ -1,31 +1,18 @@
+
 import nodemailer from 'nodemailer';
 import Booking from '../models/Booking.js';
 
-// Email delivery to real inboxes. The SMTP settings come from server/.env and are never committed.
-// Without SMTP_HOST, emails are built but not sent, and a warning is logged.
-const smtpConfigured = Boolean(process.env.SMTP_HOST);
-
-const transport = smtpConfigured
+// Configure the email transport.
+const transport = process.env.SMTP_HOST
   ? nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      // true for port 465. Port 587 starts unencrypted and upgrades to TLS.
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: process.env.SMTP_USER
-        ? {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS,
-          }
-        : undefined,
-      connectionTimeout: 10000,
+      port: Number(process.env.SMTP_PORT || 1025),
+      secure: false,
+      connectionTimeout: 5000,
     })
   : nodemailer.createTransport({
       jsonTransport: true,
     });
-
-if (!smtpConfigured) {
-  console.warn('SMTP_HOST is not set: confirmation emails are not sent.');
-}
 
 // Cinema timezone.
 const TIMEZONE =
@@ -66,14 +53,6 @@ export async function sendConfirmationEmail(bookingId) {
           .join(', ')
       : 'None';
 
-    // Only a paid booking reaches this email, so say how it was paid.
-    const paymentText =
-      booking.payment?.provider === 'sandbox'
-        ? `Payment: sandbox test card ending ${booking.payment.last4} (no real money taken)`
-        : booking.payment?.provider === 'counter'
-          ? 'Payment: paid at the cinema counter'
-          : 'Payment: not recorded';
-
     const text = [
       `Hello ${recipient.name || 'Customer'},`,
       '',
@@ -87,7 +66,6 @@ export async function sendConfirmationEmail(bookingId) {
       `Promo code: ${booking.promoCode || 'None'}`,
       `Promo discount: ${Number(booking.discount ?? 0).toFixed(2)}`,
       `Total: ${Number(booking.total).toFixed(2)}`,
-      paymentText,
       '',
       'Bookings cannot be changed, cancelled or refunded.',
       '',

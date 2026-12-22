@@ -780,22 +780,6 @@ h3 {
   min-width: 200px;
 }
 
-/* Sandbox card fields on the checkout page */
-.card-fields {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 8px 0 14px;
-}
-
-.card-fields input {
-  min-width: 120px;
-}
-
-.card-fields .card-number {
-  min-width: 220px;
-}
-
 .checkout-summary {
   border: 1px solid #ddd;
   border-radius: 8px;

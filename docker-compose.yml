@@ -12,8 +12,6 @@ services:
       interval: 5s
       retries: 10
 
-  # Optional local mail viewer. Emails go to real inboxes through the SMTP settings in
-  # server/.env. To read emails here instead, set SMTP_HOST=mailpit and SMTP_PORT=1025 in server/.env.
   mailpit:
     image: axllent/mailpit
     ports:
@@ -22,9 +20,11 @@ services:
 
   server:
     build: ./server
-    # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM come from server/.env.
     env_file: ./server/.env
     environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: "Cinema <bookings@cinema.local>"
       CINEMA_TIMEZONE: "Asia/Colombo"
     ports:
       - "4000:4000"
@@ -32,6 +32,8 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   client:
     build: ./client
