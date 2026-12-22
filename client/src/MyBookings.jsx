@@ -12,9 +12,6 @@ export default function MyBookings({ token }) {
 
   // Load the customer's bookings from the backend.
   useEffect(() => {
-    setLoading(true);
-    setError('');
-
     fetch(`${API}/api/bookings/mine`, {
       headers: {
         Authorization: `Bearer ${token}`,

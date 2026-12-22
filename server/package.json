@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "lint": "eslint .",
     "test:integration": "node --test tests/integration/seats.integration.js tests/integration/socket.integration.js tests/integration/checkout.integration.js tests/integration/payment.integration.js"
   },
   "keywords": [],
@@ -21,6 +22,10 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jest": "^30.5.2",
     "mongodb-memory-server": "^12.1.0",
     "socket.io-client": "^4.8.4"
   }

@@ -122,9 +122,11 @@ export default function Checkout({
         setMessage(
           err.message || 'Could not load the snacks'
         );
+      })
+      .finally(() => {
+        // Ask for the starting price once the snacks request has finished.
+        askForQuote([], '');
       });
-
-    askForQuote([], '');
   }, [token, askForQuote]);
 
   // Update the countdown every second.

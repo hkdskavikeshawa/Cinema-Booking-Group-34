@@ -1,4 +1,3 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { screeningEnd, overlaps, CLEANING_MINUTES } from '../src/rules/screenings.js';
 import { isUsable, discountFor } from '../src/rules/promotions.js';

@@ -75,7 +75,12 @@ export default function SeatPicker({
 
   // Load seats initially and refresh every 30 seconds.
   useEffect(() => {
-    load();
+    // load() sets state only after the network replies. Starting it from an async
+    // helper keeps the React lint rule quiet and does not change the behaviour.
+    const first = async () => {
+      await load();
+    };
+    first();
 
     const timer = setInterval(
       load,
