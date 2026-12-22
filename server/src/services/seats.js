@@ -1,4 +1,3 @@
-
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import Screening from '../models/Screening.js';
@@ -14,6 +13,8 @@ import {
   calculateTotals,
   roundMoney,
 } from './pricing.js';
+
+import { refundSandboxCharge } from './paymentSandbox.js';
 
 // How long a hold lasts before the seat is free again.
 export const HOLD_MINUTES = 5;
@@ -85,6 +86,46 @@ function checkSeatsExist(screening, seats) {
       400,
       `Seat ${unknown} does not exist in this screen`
     );
+  }
+}
+
+// Checks the seats, showtime and holds before a customer is charged. Saves nothing.
+// confirmBooking checks again inside its transaction, because a seat can be taken in the meantime.
+export async function assertReadyToBuy({
+  screeningId,
+  customerId,
+  seats,
+}) {
+  checkSeatList(seats);
+
+  const screening = await loadOpenScreening(
+    screeningId
+  );
+
+  checkSeatsExist(screening, seats);
+
+  const heldByMe = await SeatHold.countDocuments({
+    screening: screeningId,
+    customer: customerId,
+    seat: { $in: seats },
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (heldByMe !== seats.length) {
+    throw new HttpError(
+      409,
+      'Some seats are no longer held by you. Choose them again.'
+    );
+  }
+
+  const taken = await Booking.exists({
+    screening: screeningId,
+    status: 'confirmed',
+    seats: { $in: seats },
+  });
+
+  if (taken) {
+    throw new HttpError(409, 'seat taken');
   }
 }
 
@@ -289,8 +330,14 @@ export async function confirmBooking({
   holderId,
   snacks = [],
   promoCode = '',
+  payment,
 }) {
   checkSeatList(seats);
+
+  // Every booking needs a payment: a sandbox charge from checkout, or 'counter' for a desk payment by staff.
+  if (!['sandbox', 'counter'].includes(payment?.provider)) {
+    throw new HttpError(400, 'A payment is needed to confirm a booking');
+  }
 
   const screening = await loadOpenScreening(
     screeningId
@@ -315,6 +362,26 @@ export async function confirmBooking({
     snackLines,
     promo,
   });
+
+  // A sandbox charge must equal the total just calculated. If it does not, nothing is booked and the route refunds the charge.
+  if (
+    payment.provider === 'sandbox' &&
+    roundMoney(payment.amount) !== totals.total
+  ) {
+    throw new HttpError(
+      409,
+      'The price changed while you were paying. Check the total and try again.'
+    );
+  }
+
+  // The payment saved with the booking. Card numbers and security codes are never stored.
+  const paymentRecord = {
+    provider: payment.provider,
+    chargeId: payment.chargeId,
+    last4: payment.last4,
+    amount: totals.total,
+    paidAt: payment.paidAt ?? new Date(),
+  };
 
   const session = await mongoose.startSession();
 
@@ -423,6 +490,7 @@ export async function confirmBooking({
             snacksTotal: totals.snacksTotal,
             discount: totals.discount,
             total: totals.total,
+            payment: paymentRecord,
 
             status: 'confirmed',
           },
@@ -521,6 +589,8 @@ export async function staffCreateBooking({
       guest,
       holderId: holder,
       seats,
+      // Staff bookings are paid at the desk, so no card is charged.
+      payment: { provider: 'counter' },
     });
   } catch (err) {
     if (added.length > 0) {
@@ -578,6 +648,26 @@ export async function staffChangeSeats({
       400,
       'A staff member must change a walk-in booking'
     );
+  }
+
+  // A booking paid online keeps its total. Changing the number of seats would leave the money taken
+  // and the total out of step, so staff must delete the booking and book again.
+  if (booking.payment?.provider === 'sandbox') {
+    const nextTotal = roundMoney(
+      Math.max(
+        0,
+        roundMoney(screening.price * seats.length) +
+          (booking.snacksTotal ?? 0) -
+          (booking.discount ?? 0)
+      )
+    );
+
+    if (nextTotal !== roundMoney(booking.payment.amount)) {
+      throw new HttpError(
+        409,
+        'This booking was paid online, so its total cannot change. Delete it and book again.'
+      );
+    }
   }
 
   const added = seats.filter(
@@ -693,6 +783,11 @@ export async function staffDeleteBooking({
 
       // Promotion uses are intentionally not restored.
     });
+
+    // Give back a sandbox test payment for the deleted booking.
+    if (deleted.payment?.provider === 'sandbox') {
+      await refundSandboxCharge(deleted.payment.chargeId);
+    }
 
     return deleted;
   } finally {
