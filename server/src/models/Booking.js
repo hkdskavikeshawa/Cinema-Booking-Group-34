@@ -29,6 +29,15 @@ seatsTotal: { type: Number, min: 0, default: 0 },
 snacksTotal: { type: Number, min: 0, default: 0 },
 discount: { type: Number, min: 0, default: 0 },
 total: { type: Number, required: true, min: 0 },
+    // How the booking was paid. 'sandbox' is a test card payment: no real money moves.
+    // 'counter' is set by staff for bookings paid at the desk. Bookings from before this change have no payment.
+    payment: {
+      provider: { type: String, enum: ['sandbox', 'counter'] },
+      chargeId: { type: String },
+      last4: { type: String },
+      amount: { type: Number, min: 0 },
+      paidAt: { type: Date },
+    },
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'cancelled'],

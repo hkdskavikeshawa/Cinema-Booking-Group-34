@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import Terms from './Terms.jsx';
 
@@ -24,6 +23,13 @@ export default function Checkout({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  // Sandbox card details. They are sent to the server to pay, and the server does not store them.
+  const [card, setCard] = useState({
+    number: '',
+    expiry: '',
+    cvc: '',
+  });
 
   const screeningId = screening._id;
 
@@ -160,9 +166,15 @@ export default function Checkout({
     }
   }
 
-  // Confirm the booking through the backend.
+  // All three card fields must be filled in before paying.
+  const cardReady =
+    card.number.trim() !== '' &&
+    card.expiry.trim() !== '' &&
+    card.cvc.trim() !== '';
+
+  // Pay for the booking. The server takes the sandbox payment, then books the seats.
   async function confirm() {
-    if (busy || expired || !accepted || !quote) {
+    if (busy || expired || !accepted || !quote || !cardReady) {
       return;
     }
 
@@ -184,6 +196,11 @@ export default function Checkout({
             snacks: linesFrom(quantities),
             promoCode: quote?.promoCode ?? '',
             termsAccepted: accepted,
+            card: {
+              number: card.number,
+              expiry: card.expiry,
+              cvc: card.cvc,
+            },
           }),
         }
       );
@@ -440,6 +457,52 @@ export default function Checkout({
         I have read and accept these terms
       </label>
 
+      {/* Sandbox payment: test cards only. No real money is taken. */}
+      <h3>Payment (sandbox)</h3>
+
+      <p className="muted">
+        This is a test payment and no real card is charged. Use 4242 4242 4242 4242 with any future
+        expiry date and any 3-digit code. The card 4000 0000 0000 0002 is declined.
+      </p>
+
+      <div className="card-fields">
+        <input
+          aria-label="Card number"
+          className="card-number"
+          inputMode="numeric"
+          autoComplete="cc-number"
+          placeholder="Card number"
+          value={card.number}
+          onChange={(e) =>
+            setCard({ ...card, number: e.target.value })
+          }
+          disabled={busy || expired}
+        />
+
+        <input
+          aria-label="Expiry date"
+          autoComplete="cc-exp"
+          placeholder="MM/YY"
+          value={card.expiry}
+          onChange={(e) =>
+            setCard({ ...card, expiry: e.target.value })
+          }
+          disabled={busy || expired}
+        />
+
+        <input
+          aria-label="Security code"
+          inputMode="numeric"
+          autoComplete="cc-csc"
+          placeholder="CVC"
+          value={card.cvc}
+          onChange={(e) =>
+            setCard({ ...card, cvc: e.target.value })
+          }
+          disabled={busy || expired}
+        />
+      </div>
+
       {/* Checkout actions */}
       <div className="seat-actions">
 
@@ -459,13 +522,14 @@ export default function Checkout({
             busy ||
             expired ||
             !accepted ||
-            !quote
+            !quote ||
+            !cardReady
           }
           onClick={confirm}
         >
           {busy
             ? 'Processing...'
-            : `Confirm booking${
+            : `Pay and confirm${
                 quote
                   ? ` · ${quote.total.toFixed(2)}`
                   : ''
