@@ -12,6 +12,7 @@ services:
       interval: 5s
       retries: 10
 
+  
   mailpit:
     image: axllent/mailpit
     ports:
@@ -20,11 +21,9 @@ services:
 
   server:
     build: ./server
+    
     env_file: ./server/.env
     environment:
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      MAIL_FROM: "Cinema <bookings@cinema.local>"
       CINEMA_TIMEZONE: "Asia/Colombo"
     ports:
       - "4000:4000"
@@ -32,8 +31,6 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
-      mailpit:
-        condition: service_started
 
   client:
     build: ./client
