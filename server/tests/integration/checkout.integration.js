@@ -1,3 +1,4 @@
+
 import {
   test,
   before,
@@ -24,9 +25,6 @@ import {
   clearDb,
   makeScreening,
 } from '../helpers/db.js';
-
-// Desk payment, so these tests check stock and promotions without a card.
-const COUNTER = { provider: 'counter' };
 
 // Setup and clean the test database.
 before(connectTestDb);
@@ -67,7 +65,6 @@ test('two customers buy the last popcorn: only one succeeds', async () => {
           screeningId,
           customerId: String(customer._id),
           seats: [seatFor(i)],
-          payment: COUNTER,
           snacks: [
             {
               snackId: String(popcorn._id),
@@ -162,7 +159,6 @@ test('a promo code with one use left: only one customer can use it', async () =>
           screeningId,
           customerId: String(customer._id),
           seats: [seatFor(i)],
-          payment: COUNTER,
           snacks: [
             {
               snackId: String(snack._id),
@@ -259,7 +255,6 @@ test('the server calculates the correct total and ignores client prices', async 
     screeningId,
     customerId,
     seats: ['C1', 'C2'],
-    payment: COUNTER,
     snacks: [
       {
         snackId: String(popcorn._id),
@@ -317,7 +312,6 @@ test('staff deleting a booking restores snack stock', async () => {
     screeningId,
     customerId,
     seats: ['D1'],
-    payment: COUNTER,
     snacks: [
       {
         snackId: String(popcorn._id),

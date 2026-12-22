@@ -56,12 +56,7 @@ test('an expired hold cannot be confirmed', async () => {
     expiresAt: new Date(Date.now() - 60_000),
   });
   await assert.rejects(
-    confirmBooking({
-      screeningId,
-      customerId: String(customer._id),
-      seats: ['C1'],
-      payment: { provider: 'counter' },
-    }),
+    confirmBooking({ screeningId, customerId: String(customer._id), seats: ['C1'] }),
     { status: 409 }
   );
 });
@@ -74,7 +69,6 @@ test('a confirmed seat cannot be held again', async () => {
     screeningId,
     customerId: String(first._id),
     seats: ['A2'],
-    payment: { provider: 'counter' },
   });
   assert.equal(booking.status, 'confirmed');
   assert.equal(booking.total, 10);
