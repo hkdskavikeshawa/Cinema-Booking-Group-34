@@ -27,23 +27,25 @@ Everyone builds to this file. To change anything, open a pull request, then tell
 Unless a row says otherwise, each entity has full CRUD at `/api/<collection>`: GET list (public), GET one (public), POST create (staff), PUT update (staff), DELETE (staff, returns 204).
 
 **Auth (Member 5)**
-- POST `/api/auth/register` (public): body `name, email, password`. Returns 201 with the user.
+- POST `/api/auth/register` (public): body `name, email, password`. Returns 201 with `token` and `user`.
 - POST `/api/auth/login` (public): body `email, password`. Returns 200 with `token` and `user`.
 
 **Films, screens, screenings, snacks (Members 1, 2, 3, 5)**
 - Full CRUD as above.
-- GET `/api/screenings` accepts `?filmId=`.
 
 **Bookings and holds (Member 4)**
-- POST `/api/screenings/:id/holds` (customer): body `seats`, for example `["B7", "B8"]`. Returns 201 with `bookingId` and `expiresAt`. Returns 409 with the taken seats if any are already held.
-- POST `/api/bookings/:id/confirm` (customer): body `snackIds` and `promoCode`, both optional. Returns 200 with the booking.
-- POST `/api/bookings/:id/cancel` (customer). Returns 200 with the booking.
+- GET `/api/holds/:screeningId` (customer): returns the seat map. Each seat is `free`, `held`, `booked` or `yours`, and `myExpiresAt` says when your holds end.
+- POST `/api/holds` (customer): body `screeningId, seats`, for example `["B7", "B8"]`. Returns 201 with the hold. Returns 409 with the error `seat taken` if any seat is already held.
+- POST `/api/holds/release` (customer): body `screeningId, seats`. Releases only your own holds. Returns 200 with `released`.
+- POST `/api/checkout/quote` (customer): body `screeningId, seats, snacks, promoCode`. Returns the price breakdown and the `total`. Nothing is saved.
 - GET `/api/bookings/mine` (customer). Returns the customer's bookings.
-- DELETE `/api/bookings/:id` (staff). Returns 204.
+- GET `/api/bookings` (staff): every booking.
+- POST `/api/bookings/staff` (staff): body `customerEmail, customerName, phone, screeningId, seats`. Books seats for a walk-in or a customer, with payment provider `counter`. Returns 201 with the booking.
+- PUT `/api/bookings/:id` (staff): body `seats`. Changes the seats of a booking. Returns 409 if the booking was paid online and its total would change.
+- DELETE `/api/bookings/:id` (staff). Returns 200 with the deleted booking. A sandbox payment is refunded.
 
 **Promotions (Member 6)**
-- Full CRUD as above.
-- POST `/api/promotions/validate` (customer): body `code`. Returns 200 with `valid` and `discount`, or 400 if invalid.
+- Full CRUD as above. Customers use a promotion code through `POST /api/checkout/quote`, not through a separate route.
 
 ## Socket events (Member 2 owns the server side)
 - Client sends `join-screening` with `{ screeningId }`, and `leave-screening` with `{ screeningId }`.
